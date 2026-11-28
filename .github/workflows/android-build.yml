@@ -21,7 +21,7 @@ jobs:
       - name: Extract project
         run: |
           mkdir source
-          unzip -q Capri_1_2_Android_Project.zip -d source
+          unzip -q Capri_1_3_Android_Project.zip -d source
 
       - name: Build APK
         working-directory: source/CyberCompanion
