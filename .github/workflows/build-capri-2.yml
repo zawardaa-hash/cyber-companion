@@ -13,25 +13,24 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Unpack Capri 2.0
+      - name: Unpack and locate project
+        shell: bash
         run: |
-          test -f Capri_2_0_Android_Project.zip
-          mkdir -p build-source
+          set -euo pipefail
           unzip -q Capri_2_0_Android_Project.zip -d build-source
 
-          WRAPPER="$(find build-source -type f -name gradlew -print -quit)"
+          PROJECT_DIR="$(find build-source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs -r dirname)"
 
-          if [ -z "$WRAPPER" ]; then
-            echo "::error::gradlew not found in ZIP"
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "::error::Android Gradle project configuration not found in ZIP"
+            find build-source -maxdepth 5 -type f | sort | head -250
             exit 1
           fi
 
-          PROJECT_DIR="$(dirname "$WRAPPER")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          chmod +x "$WRAPPER"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -41,10 +40,12 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Build APK
         working-directory: ${{ env.PROJECT_DIR }}
-        run: ./gradlew --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
